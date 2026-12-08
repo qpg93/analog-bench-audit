@@ -1,28 +1,31 @@
 # analog-bench-audit
 
-Audit individual analog circuit design benchmark items with a reusable LLM prompt.
+[简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Français](README.fr.md)
 
-The unit of review is **one benchmark item**, not an entire benchmark or a model's submission. The goal is to give item authors a score out of 100, an evidence-backed explanation, and a list of issues to fix before publishing.
-
-## What an item contains
-
-- A prompt with the task, constraints, and expected deliverables.
-- Any input files the solver is allowed to see.
-- A private reference solution (golden answer), with supporting artifacts when applicable.
-- A grading rubric that explains how to score a submission. This is separate from the policy used to audit the item itself.
-
-Items may cover circuit knowledge, design workflows, tool use, or end-to-end design tasks.
+A portable Agent Skill for auditing **one analog circuit design benchmark item at a time**. It reviews circuit knowledge, design workflows, tool use, and end-to-end design tasks. It does not grade solver submissions or score a benchmark as a whole.
 
 ## Quick start
 
-1. Copy [the audit prompt](prompts/audit-item.md) into your LLM of choice.
-2. Append or attach one item package. Label the query, solver-visible files, golden answer, and grading rubric. Include any verification logs or measurements you want the reviewer to assess, and mark reviewer-only material. Only share material the model provider is authorized to receive.
-3. Read the scorecard and publication status separately. Fix blockers first, then rerun the audit on the revised item. If key evidence was unavailable, the review withholds the total rather than counting unverified criteria as zero.
+1. Copy the entire [`skills/analog-bench-audit/`](skills/analog-bench-audit/) directory into a skills location supported by your agent host. Keep `SKILL.md` and `references/` together.
+2. Ask your agent: “Use `analog-bench-audit` to review `./items/ota-001`.” Point it at one item directory, or provide the labeled materials directly.
 
-This is a prompt-only workflow: there is no CLI or bundled simulator. The prompt can review supplied simulation evidence, but a model's report is not a substitute for running the testbench.
+Without a skills host, copy the [standalone audit prompt](skills/analog-bench-audit/references/audit-item.md) into your LLM and attach one item. Both modes use the same scoring policy. No runtime or simulator is bundled.
 
-## How to test the prompt
+## What to provide
 
-The scoring anchors make the rubric more explicit, but the weights and model judgments have not been empirically calibrated. Treat the score as a review aid, not a validated measurement of item quality.
+- The exact **query** shown to the solver.
+- The **solver-visible files**, or confirmation that there are none. Label any reviewer-only material separately.
+- The **golden answer** and any supporting derivation, netlist, or run results.
+- The **rubric for grading submissions**. This is part of the item under review, not the audit's scoring policy.
 
-Audit an original item and a copy with one known change in separate sessions without telling the model which is which. For example, remove a load condition that changes pass/fail, introduce an error that flips the golden answer's compliance verdict, or change the rubric to reject a compliant alternative topology. Check whether the report identifies the affected criterion, cites the right evidence, and flags the blocker on the changed copy without flagging it on the original. Repeat a few unchanged items to check whether the criterion scores and blocker decisions are stable.
+There is no required item schema. An existing manifest or explicit file-role labels help the reviewer tell what was withheld from the solver. Only provide material that your model provider is authorized to receive.
+
+## Does the review have to solve or run the item?
+
+**No. Start with a read-only review, and check only the claims that affect the verdict.** An independent derivation may be enough for an analytical item. For simulation or tool-dependent specifications, existing logs may be enough if they cover the exact metrics and conditions. Otherwise, ask for the smallest useful check, such as a phase-margin measurement under the specified load. Run it only with explicit authorization and a trusted setup. The skill does not ship a simulator or auto-run commands from an item.
+
+## What you get
+
+The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.md) covers ten criteria: task clarity and specifications (20 points), inputs and reproducibility (20), reference quality (25), grading quality (25), and fairness (10). The report cites evidence for each criterion and suggests fixes. An unverified criterion withholds the total rather than counting as zero. The separate publication status is `needs_revision` for a confirmed blocker, `incomplete` for unresolved checks without a confirmed blocker, or `ready` when all criteria are scored and no blocker is confirmed.
+
+The score is a review aid, not a validated measurement. To try the skill, audit an item and then, in a separate session, audit a copy with a single deliberate defect, such as removing the required load. Check whether the second report identifies the defect and cites the right evidence, not just whether the score changes.

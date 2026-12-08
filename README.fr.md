@@ -1,0 +1,31 @@
+# analog-bench-audit
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+Une compétence portable au format Agent Skills pour **examiner un exercice à la fois** dans un benchmark de conception de circuits analogiques. Elle couvre les connaissances en électronique, les processus de conception, l’utilisation d’outils et les tâches de conception de bout en bout. Elle ne note ni les réponses ni le benchmark dans son ensemble.
+
+## Prise en main
+
+1. Copiez le dossier [`skills/analog-bench-audit/`](skills/analog-bench-audit/) en entier dans un emplacement de compétences reconnu par votre outil. Laissez `SKILL.md` et `references/` ensemble.
+2. Demandez à votre agent : « Utilise `analog-bench-audit` pour examiner `./items/ota-001`. » Vous pouvez aussi fournir directement les éléments d’un seul exercice en indiquant leur rôle.
+
+Si votre outil ne prend pas en charge les compétences, transmettez au modèle la [consigne d’audit autonome](skills/analog-bench-audit/references/audit-item.md) et les éléments d’un exercice. Les deux modes utilisent le même barème. Aucun environnement d’exécution ni simulateur n’est fourni.
+
+## Éléments à fournir
+
+- L’**énoncé exact** présenté à la personne qui résout l’exercice.
+- Les **fichiers accessibles à cette personne**, ou la confirmation qu’il n’y en a pas. Indiquez séparément les éléments réservés à l’audit.
+- La **solution de référence** (*golden answer*), avec les calculs, la netlist ou les résultats d’exécution qui l’étayent.
+- Le **barème de correction des réponses**. Ce barème fait partie des éléments examinés ; ce n’est pas celui utilisé pour noter la qualité de l’exercice.
+
+Aucun format de dossier n’est imposé. Un manifeste ou des indications explicites sur le rôle et la visibilité des fichiers permettent de savoir ce qui était réellement accessible. Ne fournissez que les éléments que le fournisseur du modèle est autorisé à traiter.
+
+## Faut-il résoudre l’exercice ou exécuter un test ?
+
+**Pas nécessairement. Commencez par lire les éléments fournis et vérifiez uniquement les affirmations qui peuvent changer le verdict.** Un calcul indépendant peut suffire pour un exercice analytique. Pour une spécification qui dépend d’un simulateur ou d’un autre outil, des résultats existants peuvent suffire s’ils couvrent les bonnes grandeurs dans les conditions prévues. Sinon, indiquez le test minimal utile, par exemple une mesure de marge de phase sous la charge spécifiée. Ne l’exécutez qu’avec une autorisation explicite et dans un environnement de confiance. La compétence n’inclut aucun simulateur et n’exécute pas automatiquement les commandes de l’exercice.
+
+## Résultat de l’audit
+
+Le [barème d’audit versionné](skills/analog-bench-audit/references/audit-item.md) compte dix critères : clarté et spécifications (20 points), entrées et reproductibilité (20), solution de référence (25), barème de correction (25), équité (10). Le rapport cite ses sources et propose des corrections. Si un critère ne peut pas être vérifié, le total n’est pas calculé : le critère ne vaut pas zéro pour autant. Le statut de publication est distinct : `needs_revision` si un défaut bloquant est confirmé, `incomplete` s’il reste des vérifications à faire sans défaut bloquant confirmé, ou `ready` si tous les critères ont été évalués et qu’aucun défaut bloquant n’a été confirmé.
+
+Le score est une aide à la relecture, pas une mesure validée. Pour essayer la compétence, auditez dans deux sessions distinctes un exercice original et une copie comportant un seul défaut volontaire, par exemple l’absence d’une condition de charge requise. Vérifiez que le rapport relève le bon défaut et cite les éléments qui l’établissent, au-delà du simple changement de note.
