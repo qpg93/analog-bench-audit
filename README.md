@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Français](README.fr.md)
 
-A portable Agent Skill for auditing **one analog circuit design benchmark item at a time**. It reviews circuit knowledge, design workflows, tool use, and end-to-end design tasks. It does not grade solver submissions or score a benchmark as a whole.
+A portable Agent Skill for auditing **individual benchmark items in analog circuit design**. It checks whether each item is clear, feasible with the stated inputs, backed by a sound reference answer, and fair to grade. It does not grade submissions or evaluate a benchmark as a whole.
 
 ## Quick start
 

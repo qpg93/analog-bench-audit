@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-Une compétence portable au format Agent Skills pour **examiner un exercice à la fois** dans un benchmark de conception de circuits analogiques. Elle couvre les connaissances en électronique, les processus de conception, l’utilisation d’outils et les tâches de conception de bout en bout. Elle ne note ni les réponses ni le benchmark dans son ensemble.
+Une compétence portable au format Agent Skills pour **examiner individuellement les exercices d’un benchmark de conception de circuits analogiques**. Elle vérifie que l’énoncé est clair, que l’exercice peut être résolu avec les éléments fournis, que la solution de référence est correcte et que le barème permet une correction équitable. Elle ne note pas les réponses et n’évalue pas le benchmark dans son ensemble.
 
 ## Prise en main
 

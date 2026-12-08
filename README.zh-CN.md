@@ -2,7 +2,7 @@
 
 [English](README.md) · [日本語](README.ja.md) · [Français](README.fr.md)
 
-一个可移植的 Agent Skill，**每次只审计一道模拟电路设计 benchmark 题目**。适用于电路知识、设计流程、工具使用和端到端设计任务。它不给模型答卷打分，也不给整个 benchmark 打总分。
+一个可移植的 Agent Skill，**每次审计一道模拟电路设计 benchmark 题目**。它检查题意是否清楚、给定材料是否足以作答、参考答案是否正确，以及评分规则能否公平判分。它不评阅答卷，也不评价整个 benchmark。
 
 ## 快速开始
 
