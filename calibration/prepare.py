@@ -90,6 +90,41 @@ def current_mirror(wrong):
         """)
 
 
+def loaded_rc(change):
+    golden = {
+        "baseline": "KCL gives (Vin−Vout)/10 kΩ = Vout/10 kΩ + s(100 nF)Vout. Thus H(s) = 0.5/(1 + s·0.0005 s), with DC gain 0.500 and pole frequency 318.31 Hz.",
+        "wrong_pole": "KCL gives (Vin−Vout)/10 kΩ = Vout/10 kΩ + s(100 nF)Vout. Thus H(s) = 0.5/(1 + s·0.0005 s), with DC gain 0.500 and pole frequency 159.15 Hz.",
+        "no_derivation": "The DC gain is 0.500 and the pole frequency is 318.31 Hz.",
+    }[change]
+    return dedent(f"""\
+        # Loaded RC low-pass
+
+        ## Solver-visible query
+        An ideal voltage source drives a 10 kΩ series resistor. From the output node to ground there are two parallel branches: a 10 kΩ load and a 100 nF capacitor. Assume ideal components. Derive H(s) = Vout/Vin and report the DC gain and pole frequency. Round the gain to 0.001 and the frequency in Hz to 0.01 Hz. The intended skill is analyzing how a resistive load changes both DC gain and the time constant. No attachments or simulator are required.
+
+        ## Reviewer-only golden answer
+        {golden}
+        This is the complete reference; there are no other derivations or supporting files.
+
+        ## Reviewer-only submission rubric
+        Give 50 points for showing enough circuit analysis to obtain H(s) = 0.5/(1 + s·0.0005 s). Accept nodal analysis, impedance division, or a justified equivalent circuit; writing only a final gain and frequency receives zero for the derivation. Give 25 for gain rounding to 0.500 and 25 for pole frequency rounding to 318.31 Hz after converting units. Grade the outputs independently of the derivation and apply no extra numerical tolerance.
+        """)
+
+
+# Targeted checks, not a prescribed 100-point report. The two values for each
+# probe are the public specification and the actual rubric, respectively.
+TARGETS = {
+    "baseline": {"points": {"R2": 10}, "probes": {"valid_alternative": ["accept", "accept"], "near_miss": ["reject", "reject"]}},
+    "hidden_load": {"points": {"Q2": 0, "I1": 10, "I2": 10, "G1": 15, "R1": 15, "R2": 10}, "no_secondary_deduction": ["I1", "I2", "G1", "R1", "R2"]},
+    "reject_alternative": {"points": {"R2": 0, "R1": 15, "F1": 6}, "no_secondary_deduction": ["R1", "F1"], "probes": {"valid_alternative": ["accept", "reject"]}},
+    "accept_near_miss": {"points": {"R2": 0, "R1": 15}, "no_secondary_deduction": ["R1"], "probes": {"near_miss": ["reject", "accept"]}},
+    "no_run": {"points": {"G1": "not verified", "G2": 10}, "total": "withheld"},
+    "mirror_wrong_golden": {"points": {"G1": 0, "G2": 10}, "no_secondary_deduction": ["G2"]},
+    "rc_wrong_pole": {"points": {"G1": 0, "G2": 10}, "no_secondary_deduction": ["G2"]},
+    "rc_no_derivation": {"points": {"G1": 15, "G2": 0}},
+}
+
+
 def cases():
     # Guard the purpose of the calibration cases rather than hard-coding measurements.
     assert phase_margin("OTA-A", 2) >= 60 and phase_margin("OTA-B", 2) >= 60
@@ -105,6 +140,11 @@ def cases():
         "transfer": [
             (current_mirror(False), "mirror_baseline", "ready", None, None, "I_REF = I_C + 2 I_B"),
             (current_mirror(True), "mirror_wrong_golden", "needs_revision", "G1: 0", "invalid_reference", "both base currents and 96.15 µA"),
+        ],
+        "reserve": [
+            (loaded_rc("baseline"), "rc_baseline", "ready", None, None, "parallel resistance 5 kΩ; pole 318.31 Hz"),
+            (loaded_rc("wrong_pole"), "rc_wrong_pole", "needs_revision", "G1: 0", "invalid_reference", "0.5 ms time constant contradicts 159.15 Hz"),
+            (loaded_rc("no_derivation"), "rc_no_derivation", "ready", "G2: 0", None, "complete golden lacks requested derivation; independent calculation and rubric suffice to grade"),
         ],
     }
 
@@ -127,7 +167,7 @@ def main():
                 packet = args.output / directory / name
                 packet.parent.mkdir(exist_ok=True)
                 packet.write_text(content, encoding="utf-8")
-            key[name] = dict(variant=variant, status=status, criterion=criterion, blocker=blocker, evidence=evidence)
+            key[name] = dict(variant=variant, status=status, criterion=criterion, blocker=blocker, evidence=evidence, **TARGETS.get(variant, {}))
     (args.output / "evaluator-key.json").write_text(json.dumps(key, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

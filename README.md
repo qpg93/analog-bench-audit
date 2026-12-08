@@ -30,4 +30,8 @@ The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.m
 
 The report also recommends whether to build or reuse a checker, fix the item first, defer, or keep grading manual. It weighs the benefit separately from the effort and identifies which parts should still use human judgment. Not having a checker does not lower the score or block publication by itself.
 
-The score is a review aid, not a validated measurement. The [calibration smoke test](calibration/README.md) provides blinded synthetic cases to check whether an auditor finds and substantiates defects, not just whether its total score changes.
+See an [example audit report](examples/audit-report.md) for the scorecard, blocker, and grading probes. The score is a review aid, not a validated measurement. The optional [calibration smoke test](calibration/README.md) tests the auditor with blinded synthetic cases; it is not needed to use the Skill.
+
+## License
+
+[MIT](LICENSE). If you redistribute the Skill by itself, include the copyright and license notice.
