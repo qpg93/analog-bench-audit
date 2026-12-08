@@ -30,4 +30,4 @@ The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.m
 
 The report also recommends whether to build or reuse a checker, fix the item first, defer, or keep grading manual. It weighs the benefit separately from the effort and identifies which parts should still use human judgment. Not having a checker does not lower the score or block publication by itself.
 
-The score is a review aid, not a validated measurement. To try the skill, audit an item and then, in a separate session, audit a copy with a single deliberate defect, such as removing the required load. Check whether the second report identifies the defect and cites the right evidence, not just whether the score changes.
+The score is a review aid, not a validated measurement. The [calibration smoke test](calibration/README.md) provides blinded synthetic cases to check whether an auditor finds and substantiates defects, not just whether its total score changes.

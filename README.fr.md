@@ -30,4 +30,4 @@ Le [barème d’audit versionné](skills/analog-bench-audit/references/audit-ite
 
 Le rapport recommande aussi de créer ou de réutiliser un outil de vérification automatique, de corriger d’abord l’exercice, de différer l’automatisation ou de conserver une correction manuelle. Il distingue l’intérêt de l’automatisation de l’effort de mise en œuvre et précise ce qui relève encore du jugement humain. L’absence d’un tel outil ne réduit pas le score et ne bloque pas la publication à elle seule.
 
-Le score est une aide à la relecture, pas une mesure validée. Pour essayer la compétence, auditez dans deux sessions distinctes un exercice original et une copie comportant un seul défaut volontaire, par exemple l’absence d’une condition de charge requise. Vérifiez que le rapport relève le bon défaut et cite les éléments qui l’établissent, au-delà du simple changement de note.
+Le score est une aide à la relecture, pas une mesure validée. Le [test de calibration](calibration/README.md) propose des exercices synthétiques à examiner à l’aveugle. Il permet de vérifier que le rapport identifie le bon défaut et l’étaye, sans se limiter à un changement de note.
