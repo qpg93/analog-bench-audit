@@ -28,4 +28,6 @@ There is no required item schema. An existing manifest or explicit file-role lab
 
 The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.md) covers ten criteria: task clarity and specifications (20 points), inputs and reproducibility (20), reference quality (25), grading quality (25), and fairness (10). The report cites evidence for each criterion and suggests fixes. An unverified criterion withholds the total rather than counting as zero. The separate publication status is `needs_revision` for a confirmed blocker, `incomplete` for unresolved checks without a confirmed blocker, or `ready` when all criteria are scored and no blocker is confirmed.
 
+The report also recommends whether to build or reuse a checker, fix the item first, defer, or keep grading manual. It weighs the benefit separately from the effort and identifies which parts should still use human judgment. Not having a checker does not lower the score or block publication by itself.
+
 The score is a review aid, not a validated measurement. To try the skill, audit an item and then, in a separate session, audit a copy with a single deliberate defect, such as removing the required load. Check whether the second report identifies the defect and cites the right evidence, not just whether the score changes.
