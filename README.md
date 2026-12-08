@@ -21,4 +21,8 @@ Items may cover circuit knowledge, design workflows, tool use, or end-to-end des
 
 This is a prompt-only workflow: there is no CLI or bundled simulator. The prompt can review supplied simulation evidence, but a model's report is not a substitute for running the testbench.
 
-To try the prompt, review an item as written and then in a fresh session review a copy with a required condition removed from the solver-visible material. Check whether the second report identifies the omission and explains why it matters, not just whether the score changes.
+## How to test the prompt
+
+The scoring anchors make the rubric more explicit, but the weights and model judgments have not been empirically calibrated. Treat the score as a review aid, not a validated measurement of item quality.
+
+Audit an original item and a copy with one known change in separate sessions without telling the model which is which. For example, remove a load condition that changes pass/fail, introduce an error that flips the golden answer's compliance verdict, or change the rubric to reject a compliant alternative topology. Check whether the report identifies the affected criterion, cites the right evidence, and flags the blocker on the changed copy without flagging it on the original. Repeat a few unchanged items to check whether the criterion scores and blocker decisions are stable.
