@@ -30,7 +30,19 @@
 
 レポートでは、チェッカーの作成・再利用、課題の修正を優先、自動化の延期、手動採点の継続のいずれかを提案します。自動化の効果と実装の難しさを分けて評価し、人の判断が必要な部分も示します。チェッカーがないこと自体は、減点や公開を見送る理由にはなりません。
 
-[レポート例](examples/audit-report.md)では、スコアカード、公開前に修正すべき問題、採点基準を確認するための正例と反例を示します。スコアはレビューの補助であり、妥当性が実証された尺度ではありません。[校正用の簡易テスト](calibration/README.md)はサンプル課題でレビューの質を確かめるもので、スキルの利用には不要です。
+[v1.7](CHANGELOG.md) では、ループ利得、整定時間、雑音の積分、PVT、レイアウトなどの[回路用チェックリスト](skills/analog-bench-audit/references/analog-checklist.md)を追加しました。課題に関係する項目だけを参照し、別途配点はしません。単体プロンプトにも添付できます。
+
+## レポート例と任意の検証
+
+各レポートに元の課題と JSON 要約へのリンクがあります：[公開可能な電流ミラー](examples/ready/audit-report.md) · [採点基準に問題がある OTA](examples/needs-revision/audit-report.md) · [測定記録が未提供の OTA](examples/incomplete/audit-report.md)。
+
+通常は文章で回答します。「最後に JSON 要約を付けて」と依頼し、JSON オブジェクトだけを保存すれば、Python 3.8 以上で検証できます。リポジトリのルートからの実行例：
+
+```sh
+python3 scripts/validate_report.py examples/*/summary.json
+```
+
+[要約の形式](schemas/audit-report.schema.json)、配点、合計、公開判定の整合性を調べます。本文や根拠の正しさは検証しません。スコアはレビューの補助であり、妥当性が実証された尺度ではありません。30 問の合成課題と比較ツールを含む[校正テスト](calibration/README.md)はスキルの利用には不要です。
 
 ## ライセンス
 

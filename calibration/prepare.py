@@ -8,6 +8,11 @@ import random
 from pathlib import Path
 from textwrap import dedent
 
+if __package__:
+    from .analog import analog_cases
+else:  # python3 calibration/prepare.py
+    from analog import analog_cases
+
 
 DESIGNS = {"OTA-A": 250_000, "OTA-B": 200_000, "OTA-C": 100_000}
 
@@ -127,8 +132,9 @@ TARGETS = {
 
 def cases():
     # Guard the purpose of the calibration cases rather than hard-coding measurements.
-    assert phase_margin("OTA-A", 2) >= 60 and phase_margin("OTA-B", 2) >= 60
-    assert phase_margin("OTA-C", 2) < 60 <= phase_margin("OTA-C", 1)
+    if not (phase_margin("OTA-A", 2) >= 60 and phase_margin("OTA-B", 2) >= 60
+            and phase_margin("OTA-C", 2) < 60 <= phase_margin("OTA-C", 1)):
+        raise ValueError("OTA fixture no longer supports the intended probes")
     return {
         "development": [
             (ota("baseline"), "baseline", "ready", None, None, "A-01"),
@@ -149,6 +155,28 @@ def cases():
     }
 
 
+def suite():
+    # Preserve the original splits and seeded order. Use a label list for multi-defect cases.
+    packets = {}
+    for split, records in cases().items():
+        packets[split] = []
+        for item, variant, status, criterion, blocker, evidence in records:
+            target = dict(variant=variant, status=status, criterion=criterion, blocker=blocker,
+                          blockers=[blocker] if blocker else [], evidence=evidence, **TARGETS.get(variant, {}))
+            packets[split].append((item, target))
+    packets['analog'] = analog_cases()
+    return packets
+
+
+def solver_packet(item):
+    public, separator, _ = item.partition("\n## Reviewer-only ")
+    unknown_heading = any(line.startswith('#') and not line.startswith('## Solver-visible ')
+                          for line in public.splitlines()[1:])
+    if not separator or unknown_heading or "reviewer-only" in public.lower() or "\n## Solver-visible query\n" not in public:
+        raise ValueError("missing or malformed solver/reviewer boundary")
+    return public.rstrip() + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory for reviewer packets and evaluator key")
@@ -157,17 +185,15 @@ def main():
     rng = random.Random(args.seed)
     args.output.mkdir(parents=True, exist_ok=False)
     key = {}
-    for split, records in cases().items():
+    for split, records in suite().items():
         rng.shuffle(records)
-        for index, (item, variant, status, criterion, blocker, evidence) in enumerate(records, start=1):
+        for index, (item, target) in enumerate(records, start=1):
             name = f"{split}-{index:02d}.md"
-            public, separator, _ = item.partition("\n## Reviewer-only ")
-            assert separator, "the item must separate solver and reviewer materials"
-            for directory, content in (("items", item), ("solver-only", public.rstrip() + "\n")):
+            for directory, content in (("items", item), ("solver-only", solver_packet(item))):
                 packet = args.output / directory / name
                 packet.parent.mkdir(exist_ok=True)
                 packet.write_text(content, encoding="utf-8")
-            key[name] = dict(variant=variant, status=status, criterion=criterion, blocker=blocker, evidence=evidence, **TARGETS.get(variant, {}))
+            key[name] = target
     (args.output / "evaluator-key.json").write_text(json.dumps(key, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

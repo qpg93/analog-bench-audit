@@ -30,7 +30,19 @@
 
 报告还会建议是编写或复用 checker、先修题、暂缓自动化，还是保留人工判分。它分别说明自动化收益、实现难度，以及哪些判断仍应交给人。没有 checker 本身既不扣分，也不阻止发布。
 
-[审计报告示例](examples/audit-report.md)展示了分项评分、发布阻断项和答卷评分规则的正反例。分数是审题参考，还不是经过实证校准的量表。[校准测试](calibration/README.md)用合成样题盲测审计工具本身，日常使用 Skill 不需要运行它。
+[v1.7](CHANGELOG.md) 增加了[模拟电路专项检查表](skills/analog-bench-audit/references/analog-checklist.md)。按题目需要核对环路增益、建立时间、噪声积分、PVT、版图等条件，不额外计分。单独使用提示词时也可附上这份检查表。
+
+## 完整示例与可选校验
+
+三份示例均附原题和 JSON 摘要：[可发布的电流镜题](examples/ready/audit-report.md) · [误拒合规 OTA 的评分规则](examples/needs-revision/audit-report.md) · [暂缺测量记录的 OTA 题](examples/incomplete/audit-report.md)。
+
+默认只输出文字报告。需要自动校验时，加一句「请在报告末尾附上 JSON 摘要」，只把 JSON 对象保存为文件。在仓库根目录用 Python 3.8+ 运行（下面用示例文件演示）：
+
+```sh
+python3 scripts/validate_report.py examples/*/summary.json
+```
+
+校验器检查[摘要格式](schemas/audit-report.schema.json)、分值、总分与发布状态的一致性，不核对正文和证据真伪。分数是审题参考，还不是经过实证校准的量表。[校准测试](calibration/README.md)提供 30 道合成样题和跨次比较工具，日常使用 Skill 不需要运行它。
 
 ## 许可证
 

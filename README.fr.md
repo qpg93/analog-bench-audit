@@ -30,7 +30,19 @@ Le [barème d’audit versionné](skills/analog-bench-audit/references/audit-ite
 
 Le rapport recommande aussi de créer ou de réutiliser un outil de vérification automatique, de corriger d’abord l’exercice, de différer l’automatisation ou de conserver une correction manuelle. Il distingue l’intérêt de l’automatisation de l’effort de mise en œuvre et précise ce qui relève encore du jugement humain. L’absence d’un tel outil ne réduit pas le score et ne bloque pas la publication à elle seule.
 
-L’[exemple de rapport](examples/audit-report.md) présente le détail des points, un défaut bloquant et deux cas qui mettent le barème à l’épreuve. Le score aide à la relecture ; ce n’est pas une mesure validée. Le [test de calibration](calibration/README.md) évalue l’auditeur sur des exercices synthétiques. Il n’est pas nécessaire pour utiliser la compétence.
+La [v1.7](CHANGELOG.md) ajoute une [liste de vérifications analogiques](skills/analog-bench-audit/references/analog-checklist.md) : gain de boucle, temps d’établissement, intégration du bruit, conditions PVT, dessin des masques, etc. Seuls les points pertinents sont examinés, sans notation supplémentaire. Vous pouvez aussi joindre cette liste à la consigne autonome.
+
+## Exemples complets et vérification facultative
+
+Chaque rapport renvoie à son énoncé et à son résumé JSON : [miroir de courant publiable](examples/ready/audit-report.md) · [OTA avec barème injuste](examples/needs-revision/audit-report.md) · [OTA sans relevé transmis](examples/incomplete/audit-report.md).
+
+Par défaut, le rapport est rédigé en prose. Demandez « Ajoute le résumé JSON à la fin du rapport » et enregistrez uniquement l’objet JSON. Exemple depuis la racine du dépôt avec Python 3.8 ou supérieur :
+
+```sh
+python3 scripts/validate_report.py examples/*/summary.json
+```
+
+Le script contrôle le [format du résumé](schemas/audit-report.schema.json), les points, la somme et la cohérence du statut, mais ne vérifie ni le texte ni la véracité des preuves. Le score aide à la relecture ; ce n’est pas une mesure validée. Les 30 exercices synthétiques et l’outil de comparaison de la [suite de calibration](calibration/README.md) restent facultatifs.
 
 ## Licence
 

@@ -1,0 +1,7 @@
+{
+  "policy_version": "1.7",
+  "scores": {"Q1": 10, "Q2": 10, "I1": 10, "I2": 10, "G1": "not verified", "G2": 10, "R1": 15, "R2": 10, "F1": 6, "F2": 4},
+  "blockers": [], "total": null, "status": "incomplete",
+  "probes": {"valid_alternative": ["accept", "accept"], "near_miss": ["reject", "reject"]},
+  "checker": "defer"
+}

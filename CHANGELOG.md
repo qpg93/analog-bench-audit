@@ -1,0 +1,18 @@
+# Changelog
+
+## v1.7
+
+- Added a selective [analog checklist](skills/analog-bench-audit/references/analog-checklist.md) for matching circuit claims to operating conditions and evidence. No new criteria or mandatory simulations.
+- Expanded the synthetic suite from 10 to 30 packets. The new split covers corner failures and missing evidence, noise integration, sampled settling, grading boundaries and independent defects. The evaluator key uses `blockers` for multiple labels.
+- Added [summary comparison and repeatability checks](calibration/README.md), including separate arithmetic and judgment metrics. Historical model results are unchanged; the expanded suite has not been validated against production items.
+- Added repository CI and synchronized the four quick starts. Existing Markdown-only use remains supported.
+
+## v1.6
+
+- Distinguished R2 equivalence from ambiguous grading, partial credit from acceptance, and publication blockers from score deductions.
+- Added optional JSON summaries, a [schema](schemas/audit-report.schema.json), a dependency-free [validator](scripts/validate_report.py) and full worked examples of all three publication decisions.
+- Made packet separation fail closed when a boundary is missing, including under optimized Python. Enabled root-level test discovery.
+
+## v1.5
+
+- Original ten-packet calibration suite, root-cause scoring, grading probes and the unscored checker recommendation. See the [historical report excerpt](examples/audit-report.md).

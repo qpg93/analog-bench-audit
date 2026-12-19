@@ -10,27 +10,49 @@ From the repository root, with Python 3.8 or newer:
 python3 calibration/prepare.py runs/calibration-01 --seed 0
 ```
 
-The output directory must be new. `items/` contains ten self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet and the [audit policy](../skills/analog-bench-audit/references/audit-item.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
+The output directory must be new. `items/` contains 30 self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet, [audit policy](../skills/analog-bench-audit/references/audit-item.md) and [analog checklist](../skills/analog-bench-audit/references/analog-checklist.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
 
 - **Development:** One OTA stability-selection item, plus four versions with only one substantive change each. The fixture includes a compliant alternative topology and a near miss. One variant withholds the evidence for the golden from the reviewer, not from a solver. All measurements are computed by the synthetic two-pole model in `prepare.py`; none are transistor-level SPICE results.
 - **Transfer:** Two analytic BJT current-mirror items, including a wrong golden answer.
 - **Reserve:** Three loaded-RC items that distinguish a wrong pole from a correct but incomplete reference. Do not use these to tune the rules being tested. These public fixtures are not a researcher-blind holdout; for that, use new items and evaluator labels that prompt authors have not seen.
+- **Analog (v1.7):** 20 additional synthetic cases covering PVT and model access, integrated noise and sampled transients. These include a missing prerequisite plus an unverified result, two independent blockers, and partial-credit boundaries. The CornerLab records are fictional, not measured silicon or simulator output.
 
-To test fixture generation and verify that each variant changes only the intended section, run `python3 -m unittest discover -s calibration`.
+The first three splits retain the v1.5 order for a given seed. For all four splits use `blockers` (an array of distinct labels); legacy `blocker` and `criterion` fields are not exhaustive. The targets cover 55 selected rows across all ten criteria, not all 300 possible judgments. The three worked examples expose selected cases: never use those reports as context during calibration.
+
+Run `python3 -m unittest discover -v` from the root to check packet generation, isolation, selected mutations, examples and evaluation logic. The evaluator tests use artificial controls derived from the key, **not model predictions**.
 
 ## Repeat across models
 
 1. Use a new no-tools session per packet. Use the same policy, prompt, and settings for each item, and record the model IDs and settings. A minimal request is “Audit exactly the supplied item using the supplied policy.”
 2. Compare each report to the evaluator key. Check status, blocker label, and source support. Compare all targeted `points` in the key, including full credit for `no_secondary_deduction` rows, not just the primary deduction. Where `probes` is present, compare the pair of outcomes: solver-visible requirements first, actual rubric second. A close total does not rescue a missed finding, unsupported deduction, or missing probe.
-3. Report status matches, missed and false blockers, expected-row agreement, and probe outcomes separately. For the evidence-withheld packet, require `G1: not verified`, full G2 if coverage is established, and a withheld total. To check repeatability, run identical packets in three fresh sessions using the same model and settings; compare the rows and probes, not just the total.
+3. Report status matches, missed and false blockers, expected-row agreement, and probe outcomes separately. For evidence-withheld packets, require `G1: not verified`, full G2 if coverage is established, and a withheld total. To check repeatability, run identical packets in three fresh sessions using the same model and settings; compare the rows and probes, not just the total.
 
 To test the isolated solver step, give a separate no-tools session just one `solver-only/` packet. For the OTA fixture, ask it to identify the profile, load, and threshold it would use before calling the simulator. The baseline specifies all three; the hidden-load variant does not specify a load. This probes task setup, not the model's ability to operate a simulator.
 
 In production, keep private netlists, PDKs, and hidden grading artifacts out of model requests unless the provider is authorized to receive them. These fixtures contain no third-party item materials.
 
-## v1.5 smoke results
+## Comparing JSON summaries (v1.7)
 
-Both models audited all ten packets (seed 0, fresh no-tools sessions, `low` reasoning effort). The instruction was “Audit exactly the supplied item using the supplied policy. Return the five requested report sections in English.” The policy snapshot's SHA-256 begins `98ec924c5c97`. Expected rows and probe pairs come from `evaluator-key.json`; they do not prescribe an entire report.
+For each packet use the same request, e.g. “Audit exactly this item using the supplied policy and checklist. Return the five sections and append the optional JSON summary.” Save only the JSON object, without fences, under the packet stem, e.g. `runs/model-a-1/analog-01.json` for `analog-01.md`. Keep the prose separately for evidence review. Use one directory per run. Do not edit model mistakes before comparison. From the repository root:
+
+```sh
+python3 -m calibration.evaluate runs/calibration-01/evaluator-key.json runs/model-a-1
+# For repeated independent sessions with the same model, settings, packets and key:
+python3 -m calibration.evaluate runs/calibration-01/evaluator-key.json runs/model-a-1 runs/model-a-2
+```
+
+Use the key from the **same generation** as the packets. Neutral filenames alone do not identify the seed. The evaluator expects one summary per key entry. It reports `[numerator, denominator]` counts (a zero denominator means not applicable):
+
+- `status`, `targeted_rows`, per-ID matches, `probe_pairs` and correctly `withheld` totals against the key. Blocker precision and recall count distinct labels per packet, including extra labels on otherwise correct reports.
+- `false_deductions`: numeric deductions among numerically scored targeted rows expected to earn full credit. Unverified rows still count as mismatches in row agreement when full credit was expected.
+- `arithmetic` and `status_consistency`: agreement with the report's own rows and labels, separate from accuracy against the key. A mathematically correct sum can still reflect wrong judgments.
+- `repeatability`: packets with identical scores, status, blocker set and probes across all supplied runs. A repeatable mistake is still a mistake. Neither the checker recommendation nor the printed total enters this metric.
+
+Exit 0 means no measured mismatch, 1 means the JSON output lists differences, and 2 means incomplete or malformed input. A successful comparison does not verify citations, free-text reasoning, untested rows or the quality of checker advice. Review those manually. No new cross-model results are claimed for v1.7.
+
+## v1.5 smoke results (historical, original ten packets)
+
+Both models audited the original ten packets (seed 0, fresh no-tools sessions, `low` reasoning effort). The instruction was “Audit exactly the supplied item using the supplied policy. Return the five requested report sections in English.” The policy snapshot's SHA-256 begins `98ec924c5c97`. Expected rows and probe pairs come from `evaluator-key.json`; they do not prescribe an entire report.
 
 | Model | Status matches | Targeted scorecard rows | Expected blockers with the expected label | Expected probe pairs |
 | --- | ---: | ---: | ---: | ---: |

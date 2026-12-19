@@ -30,7 +30,19 @@ The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.m
 
 The report also recommends whether to build or reuse a checker, fix the item first, defer, or keep grading manual. It weighs the benefit separately from the effort and identifies which parts should still use human judgment. Not having a checker does not lower the score or block publication by itself.
 
-See an [example audit report](examples/audit-report.md) for the scorecard, blocker, and grading probes. The score is a review aid, not a validated measurement. The optional [calibration smoke test](calibration/README.md) tests the auditor with blinded synthetic cases; it is not needed to use the Skill.
+[v1.7](CHANGELOG.md) adds an [analog checklist](skills/analog-bench-audit/references/analog-checklist.md) for loop gain, settling, noise integration, PVT, layout and other circuit claims. Use only the relevant checks; they add no points. You can attach it to the standalone prompt too.
+
+## Worked examples and optional validation
+
+Each report links to its input and JSON summary: [ready current mirror](examples/ready/audit-report.md) · [OTA with an unfair rubric](examples/needs-revision/audit-report.md) · [OTA with withheld evidence](examples/incomplete/audit-report.md).
+
+The default is a prose report. To check it mechanically, ask “Append the optional JSON summary” and save just the object. From the repository root with Python 3.8+ (using the examples here):
+
+```sh
+python3 scripts/validate_report.py examples/*/summary.json
+```
+
+The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency, not the prose or truth of cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 30 synthetic packets and a tool to compare repeated audits. It is not needed to use the Skill.
 
 ## License
 

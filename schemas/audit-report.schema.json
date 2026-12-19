@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Analog Bench Audit summary (use validate_report.py for totals and status)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policy_version", "scores", "blockers", "total", "status", "probes", "checker"],
+  "properties": {
+    "policy_version": {"enum": ["1.6", "1.7"]},
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Q1", "Q2", "I1", "I2", "G1", "G2", "R1", "R2", "F1", "F2"],
+      "properties": {
+        "Q1": {"enum": [10, 5, 0, "not verified"]},
+        "Q2": {"enum": [10, 5, 0, "not verified"]},
+        "I1": {"enum": [10, 5, 0, "not verified"]},
+        "I2": {"enum": [10, 5, 0, "not verified"]},
+        "G1": {"enum": [15, 8, 0, "not verified"]},
+        "G2": {"enum": [10, 5, 0, "not verified"]},
+        "R1": {"enum": [15, 8, 0, "not verified"]},
+        "R2": {"enum": [10, 5, 0, "not verified"]},
+        "F1": {"enum": [6, 3, 0, "not verified"]},
+        "F2": {"enum": [4, 2, 0, "not verified"]}
+      }
+    },
+    "blockers": {
+      "type": "array", "uniqueItems": true,
+      "items": {"enum": ["underspecified", "missing_input", "invalid_reference", "grader_false_reject", "grader_false_accept", "answer_leakage", "other"]}
+    },
+    "total": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+    "status": {"enum": ["ready", "incomplete", "needs_revision"]},
+    "probes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["valid_alternative", "near_miss"],
+      "properties": {
+        "valid_alternative": {"$ref": "#/$defs/pair"},
+        "near_miss": {"$ref": "#/$defs/pair"}
+      }
+    },
+    "checker": {"enum": ["reuse", "build", "fix item first", "defer", "keep manual"]}
+  },
+  "$defs": {
+    "pair": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"enum": ["accept", "reject", "undetermined", "not run"]}
+    }
+  }
+}
