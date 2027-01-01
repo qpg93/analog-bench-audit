@@ -28,11 +28,11 @@ The [versioned scoring policy](skills/analog-bench-audit/references/audit-item.m
 
 The report also recommends whether to build or reuse a checker, fix the item first, defer, or keep grading manual. It weighs the benefit separately from the effort and identifies which parts should still use human judgment. Not having a checker does not lower the score or block publication by itself.
 
-[v1.7](CHANGELOG.md) adds an [analog checklist](skills/analog-bench-audit/references/analog-checklist.md) for loop gain, settling, noise integration, PVT, layout and other circuit claims. Use only the relevant checks; they add no points. You can attach it to the standalone prompt too.
+[v1.9](CHANGELOG.md) traces decisive metrics to the matching design, setup and measurement, and distinguishes binding checkers from advisory ones. The [analog checklist](skills/analog-bench-audit/references/analog-checklist.md) covers loop gain, settling, noise integration, PVT, layout and other circuit claims. Use only relevant checks; they add no points. You can attach it to the standalone prompt too.
 
 ## Worked examples and optional validation
 
-Each report links to its input and JSON summary: [ready current mirror](examples/ready/audit-report.md) · [OTA with an unfair rubric](examples/needs-revision/audit-report.md) · [OTA with withheld evidence](examples/incomplete/audit-report.md).
+Each report links to its input and JSON summary: [ready current mirror](examples/ready/audit-report.md) · [OTA with an unfair rubric](examples/needs-revision/audit-report.md) · [OTA with withheld evidence](examples/incomplete/audit-report.md) · [OTA with a wrong all-corners verdict](examples/engineering/audit-report.md).
 
 The default is a prose report. To check it mechanically, ask “Append the optional JSON summary” and save just the object. From the repository root with Python 3.8+ (using the examples here):
 
@@ -40,7 +40,7 @@ The default is a prose report. To check it mechanically, ask “Append the optio
 python3 scripts/validate_report.py --strict examples/*/summary.json
 ```
 
-The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency. It warns about conflicting reference, probe and blocker judgments; `--strict` fails on those warnings. It cannot verify prose or cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 40 synthetic packets and a tool to compare repeated audits. It is not needed to use the Skill.
+The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency. It warns about conflicting reference, probe and blocker judgments; `--strict` fails on those warnings. It cannot verify prose or cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 60 synthetic packets (20 also available as multi-file items) and a tool to compare repeated audits. It is not needed to use the Skill.
 
 ## License
 

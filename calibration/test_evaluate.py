@@ -51,11 +51,11 @@ class EvaluationTests(unittest.TestCase):
         result = self.cli('--strict', self.directory, other)
         self.assertEqual(result.returncode, 0, result.stderr)
         output = json.loads(result.stdout)
-        self.assertEqual(output['repeatability'], [40, 40])
+        self.assertEqual(output['repeatability'], [60, 60])
         self.assertEqual(output['instability'], {})
         metrics = output['runs'][0]['metrics']
-        for metric, n in [('status', 40), ('targeted_rows', 81), ('probe_pairs', 8),
-                          ('blocker_recall', 18), ('blocker_precision', 18), ('withheld', 7)]:
+        for metric, n in [('status', 60), ('targeted_rows', 120), ('probe_pairs', 16),
+                          ('blocker_recall', 28), ('blocker_precision', 28), ('withheld', 10)]:
             self.assertEqual(metrics[metric], [n, n])
         self.assertEqual(metrics['false_deductions'][0], 0)
 
@@ -101,14 +101,14 @@ class EvaluationTests(unittest.TestCase):
         comparison = compare(self.key, altered)
         self.assertEqual(comparison['differences'][name], ['missed:invalid_reference', 'false:other'])
         metrics = comparison['metrics']
-        self.assertEqual(metrics['status'], [39, 40])
-        self.assertEqual(metrics['status_consistency'], [39, 40])
-        self.assertEqual(metrics['arithmetic'], [38, 40])
-        self.assertEqual(metrics['withheld'], [6, 7])
-        self.assertEqual(metrics['probe_pairs'], [7, 8])
+        self.assertEqual(metrics['status'], [59, 60])
+        self.assertEqual(metrics['status_consistency'], [59, 60])
+        self.assertEqual(metrics['arithmetic'], [58, 60])
+        self.assertEqual(metrics['withheld'], [9, 10])
+        self.assertEqual(metrics['probe_pairs'], [15, 16])
         self.assertEqual(metrics['false_deductions'][0], 1)
-        self.assertEqual(metrics['targeted_rows'], [80, 81])
-        self.assertEqual(repeatability([self.controls, altered]), [37, 40])
+        self.assertEqual(metrics['targeted_rows'], [119, 120])
+        self.assertEqual(repeatability([self.controls, altered]), [57, 60])
         self.save(base, altered[base])
         self.assertEqual(self.cli(self.directory).returncode, 1)
 

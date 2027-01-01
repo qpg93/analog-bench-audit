@@ -168,7 +168,7 @@ class FixturesTest(unittest.TestCase):
             key_text = (first / "evaluator-key.json").read_text(encoding="utf-8")
             self.assertEqual(key_text, (second / "evaluator-key.json").read_text(encoding="utf-8"))
             key = json.loads(key_text)
-            self.assertEqual(len(key), 40)
+            self.assertEqual(len(key), 60)
             expected = {target['variant']: item for records in suite().values() for item, target in records}
             self.assertEqual(sum(filename.startswith('analog-') for filename in key), 20)
             self.assertEqual(sum(filename.startswith("reserve-") for filename in key), 3)

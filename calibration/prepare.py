@@ -11,10 +11,12 @@ from textwrap import dedent
 if __package__:
     from .analog import analog_cases, boundary_cases
     from .dataset import seal
+    from .engineering import engineering_cases
     from .packets import Packet
 else:  # python3 calibration/prepare.py
     from analog import analog_cases, boundary_cases
     from dataset import seal
+    from engineering import engineering_cases
     from packets import Packet
 
 
@@ -169,6 +171,7 @@ def suite():
             packets[split].append((item, target))
     packets['analog'] = analog_cases()
     packets['boundary'] = boundary_cases()
+    packets['engineering'] = engineering_cases()
     return packets
 
 
@@ -194,6 +197,12 @@ def main():
                 packet = args.output / directory / name
                 packet.parent.mkdir(exist_ok=True)
                 packet.write_text(content, encoding="utf-8")
+                if item.public_files or item.private_files:
+                    root = args.output / 'bundles' / directory / packet.stem
+                    for path, body in item.bundle(reviewer=directory == 'items').items():
+                        dest = root / path
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        dest.write_text(body, encoding='utf-8')
             key[name] = target
     (args.output / "evaluator-key.json").write_text(json.dumps(key, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     seal(args.output, args.seed)

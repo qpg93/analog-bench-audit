@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 
-POLICY = '1.8'
+POLICY = '1.9'
 IDENTITY = 'dataset.json'
 KEY = 'evaluator-key.json'
 
@@ -14,7 +14,7 @@ KEY = 'evaluator-key.json'
 def fingerprint(root, seed):
     """Hash names as well as bytes: the same packets shuffled differently are not interchangeable."""
     files = {}
-    for folder in ('items', 'solver-only'):
+    for folder in ('items', 'solver-only', 'bundles'):
         base = root / folder
         if not base.is_dir() or base.is_symlink():
             raise ValueError(f'missing or linked packet directory: {base}')

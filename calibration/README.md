@@ -10,32 +10,32 @@ From the repository root, with Python 3.8 or newer:
 python3 calibration/prepare.py runs/calibration-01 --seed 0
 ```
 
-The output directory must be new. `items/` contains 40 self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet, [audit policy](../skills/analog-bench-audit/references/audit-item.md) and [analog checklist](../skills/analog-bench-audit/references/analog-checklist.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
+The output directory must be new. `items/` contains 60 self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet, [audit policy](../skills/analog-bench-audit/references/audit-item.md) and [analog checklist](../skills/analog-bench-audit/references/analog-checklist.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
 
 - **Development:** One OTA stability-selection item, plus four versions with only one substantive change each. The fixture includes a compliant alternative topology and a near miss. One variant withholds the evidence for the golden from the reviewer, not from a solver. All measurements are computed by the synthetic two-pole model in `prepare.py`; none are transistor-level SPICE results.
 - **Transfer:** Two analytic BJT current-mirror items, including a wrong golden answer.
 - **Reserve:** Three loaded-RC items that distinguish a wrong pole from a correct but incomplete reference. Do not use these to tune the rules being tested. These public fixtures are not a researcher-blind holdout; for that, use new items and evaluator labels that prompt authors have not seen.
 - **Analog (v1.7):** 20 additional synthetic cases covering PVT and model access, integrated noise and sampled transients. These include a missing prerequisite plus an unverified result, two independent blockers, and partial-credit boundaries. The CornerLab records are fictional, not measured silicon or simulator output.
-
 - **Boundary (v1.8):** Ten limited defects and review gaps. Bracketed redactions are reviewer placeholders, not representative solver sessions; skip redacted packets in solver trials.
+- **Engineering (v1.9):** Twenty cases spanning return-ratio crossings, input noise, rail accounting, yield confidence, sampled transients, run provenance, and binding vs advisory grading. Each has a Markdown rendering and a file tree: `bundles/items/engineering-NN/` for the reviewer and `bundles/solver-only/engineering-NN/` for a separate solver session. Use one representation consistently, never both or the parent folder. `manifest.json` identifies roles, and only the reviewer gets private files. Netlists and checker sources are data for static reading, not instructions to run them. Synthetic Bench v3 is not a shipped simulator.
 
-The first three splits retain the v1.5 order for a given seed. For all splits use `blockers` (an array of distinct labels); legacy `blocker` and `criterion` fields are not exhaustive. The targets cover all 40 criterion/outcome combinations at least once but only 81 selected rows of 400 possible judgments and 8 of 80 probe pairs. The three worked examples expose selected cases: never use those reports as context during calibration.
+The first three splits retain the v1.5 order for a given seed. For all splits use `blockers` (an array of distinct labels); legacy `blocker` and `criterion` fields are not exhaustive. The targets cover all 40 criterion/outcome combinations at least once but only 120 selected rows of 600 possible judgments and 16 of 120 probe pairs. The four worked examples expose selected cases: never use those reports as context during calibration.
 
 Run `python3 -m unittest discover -v` from the root to check packet generation, isolation, selected mutations, examples and evaluation logic. The evaluator tests use artificial controls derived from the key, **not model predictions**.
 
 ## Repeat across models
 
 1. Use a new no-tools session per packet. Use the same policy, prompt, and settings for each item, and record the model IDs and settings. A minimal request is “Audit exactly the supplied item using the supplied policy.”
-2. Compare each report to the evaluator key. Check status, blocker label, and source support. Compare all targeted `points` in the key, including full credit for `no_secondary_deduction` rows, not just the primary deduction. Where `probes` is present, compare the pair of outcomes: solver-visible requirements first, actual rubric second. A close total does not rescue a missed finding, unsupported deduction, or missing probe.
+2. Compare each report to the evaluator key. Check status, blocker label, and source support. Compare all targeted `points` in the key, including full credit for `no_secondary_deduction` rows, not just the primary deduction. Where `probes` is present, compare the pair of outcomes: solver-visible requirements first, controlling rule second. A close total does not rescue a missed finding, unsupported deduction, or missing probe.
 3. Report status matches, missed and false blockers, expected-row agreement, and probe outcomes separately. For evidence-withheld packets, require `G1: not verified`, full G2 if coverage is established, and a withheld total. To check repeatability, run identical packets in three fresh sessions using the same model and settings; compare the rows and probes, not just the total.
 
 To test the isolated solver step, give a separate no-tools session just one `solver-only/` packet. For the OTA fixture, ask it to identify the profile, load, and threshold it would use before calling the simulator. The baseline specifies all three; the hidden-load variant does not specify a load. This probes task setup, not the model's ability to operate a simulator.
 
 In production, keep private netlists, PDKs, and hidden grading artifacts out of model requests unless the provider is authorized to receive them. These fixtures contain no third-party item materials.
 
-## Comparing JSON summaries (v1.8)
+## Comparing JSON summaries (v1.9)
 
-Before collecting any answers, bind a **new** directory for each independent run. The generated `dataset.json` binds policy version, seed, key and the names and contents of both packet trees; keep the prepared dataset unchanged. Do not pass this metadata to an auditor. A binding catches accidental mix-ups; it does not prove session independence. Pre-v1.8 runs lack this identity: use the matching historical checkout to evaluate them, not a retrofitted identity.
+Before collecting any answers, bind a **new** directory for each independent run. The generated `dataset.json` binds policy version, seed, key and the names and contents of all packet trees, including the file bundles; keep the prepared dataset unchanged. Do not pass this metadata to an auditor. A binding catches accidental mix-ups; it does not prove session independence. Evaluate older runs using their matching checkout; never retrofit an identity or policy version.
 
 ```sh
 python3 -m calibration.dataset runs/calibration-01 runs/model-a-1

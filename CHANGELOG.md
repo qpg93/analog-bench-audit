@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9
+
+- Added a per-condition evidence trace and an [all-corners worked example](examples/engineering/audit-report.md). Explain the first repair and the remaining independent defect before deducting twice.
+- Distinguished deployed, advisory and conflicting graders. Trace the controlling rule, including units and rounding, without automatically executing item code.
+- Expanded the suite to 60 packets. Twenty also render as isolated file trees with manifests, synthetic measurements, circuit inputs or checker source. Dataset identity now covers both renderings. Test coverage is not model accuracy.
+
 ## v1.8
 
 - Render solver packets from public fields, not reviewer Markdown. Check the OTA threshold on the reported margin.

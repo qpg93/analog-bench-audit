@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["policy_version", "scores", "blockers", "total", "status", "probes", "checker"],
   "properties": {
-    "policy_version": {"enum": ["1.6", "1.7", "1.8"]},
+    "policy_version": {"enum": ["1.6", "1.7", "1.8", "1.9"]},
     "scores": {
       "type": "object",
       "additionalProperties": false,

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from calibration.prepare import cases
+from calibration.prepare import suite
 from calibration.dataset import POLICY
 from scripts.validate_report import ANCHORS, FIELDS, read_json, semantic_warnings, validate
 
@@ -21,13 +21,19 @@ class ReportTests(unittest.TestCase):
         self.report = read_json(EXAMPLES / 'ready/summary.json')
 
     def test_complete_examples(self):
-        packets = {r[0].reviewer(): r[2] for records in cases().values() for r in records}
-        for folder in ('ready', 'needs-revision', 'incomplete'):
+        packets = {item.reviewer(): target for records in suite().values() for item, target in records}
+        for folder in ('ready', 'needs-revision', 'incomplete', 'engineering'):
             directory = EXAMPLES / folder
             summary = read_json(directory / 'summary.json')
             validate(summary)
             item = (directory / 'item.md').read_text(encoding='utf-8')
-            self.assertEqual(packets[item], summary['status'])
+            target = packets[item]
+            self.assertEqual(target['status'], summary['status'])
+            self.assertEqual(target['blockers'], summary['blockers'])
+            for row, value in target['points'].items():
+                self.assertEqual(summary['scores'][row], value)
+            for probe, pair in target.get('probes', {}).items():
+                self.assertEqual(summary['probes'][probe], pair)
             report = (directory / 'audit-report.md').read_text(encoding='utf-8')
             rows = re.findall(r'^\| (\w\d) \| (\d+|not verified) \|', report, re.M)
             self.assertEqual(rows, [(key, str(summary['scores'][key])) for key in ANCHORS])
