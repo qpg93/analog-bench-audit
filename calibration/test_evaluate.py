@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from shutil import copytree
 
+from calibration.dataset import POLICY, start_run
 from calibration.evaluate import compare, load_key, load_run, repeatability
 from scripts.validate_report import ANCHORS, expected_total, read_json, validate
 
@@ -22,7 +24,7 @@ class EvaluationTests(unittest.TestCase):
         self.key_path = run / 'evaluator-key.json'
         self.key = read_json(self.key_path)
         self.directory = run / 'summaries'
-        self.directory.mkdir()
+        start_run(run, self.directory)
         # Construct controls from the key to test the evaluator, not the auditor.
         self.files = {}
         for name, target in self.key.items():
@@ -31,7 +33,7 @@ class EvaluationTests(unittest.TestCase):
             scores.update(target.get('points', {}))
             probes = dict(valid_alternative=['accept', 'accept'], near_miss=['reject', 'reject'])
             probes.update(target.get('probes', {}))
-            report = dict(policy_version='1.7', scores=scores, probes=probes, checker='defer',
+            report = dict(policy_version=POLICY, scores=scores, probes=probes, checker='defer',
                           total=expected_total(scores), status=target['status'], blockers=target['blockers'])
             validate(report)
             self.save(name, report)
@@ -45,15 +47,47 @@ class EvaluationTests(unittest.TestCase):
                               cwd=ROOT, capture_output=True, text=True)
 
     def test_all_controls_and_repeatability(self):
-        result = self.cli(self.directory, self.directory)
+        other = copytree(self.directory, self.directory.parent / 'repeat')
+        result = self.cli('--strict', self.directory, other)
         self.assertEqual(result.returncode, 0, result.stderr)
         output = json.loads(result.stdout)
-        self.assertEqual(output['repeatability'], [30, 30])
+        self.assertEqual(output['repeatability'], [40, 40])
+        self.assertEqual(output['instability'], {})
         metrics = output['runs'][0]['metrics']
-        for metric, n in [('status', 30), ('targeted_rows', 55), ('probe_pairs', 4),
-                          ('blocker_recall', 18), ('blocker_precision', 18), ('withheld', 3)]:
+        for metric, n in [('status', 40), ('targeted_rows', 81), ('probe_pairs', 8),
+                          ('blocker_recall', 18), ('blocker_precision', 18), ('withheld', 7)]:
             self.assertEqual(metrics[metric], [n, n])
         self.assertEqual(metrics['false_deductions'][0], 0)
+
+    def test_dataset_and_run_identity(self):
+        self.assertEqual(self.cli(self.directory, self.directory).returncode, 2)
+        alias = self.directory.parent / 'alias'
+        alias.symlink_to(self.directory, target_is_directory=True)
+        self.assertEqual(self.cli(self.directory, alias).returncode, 2)
+        other = self.directory.parent / 'seed1'
+        subprocess.run([sys.executable, 'calibration/prepare.py', str(other), '--seed', '1'], cwd=ROOT, check=True)
+        start_run(other, other / 'new')
+        self.assertIn('dataset mismatch', self.cli(other / 'new').stderr)
+        packet = self.key_path.parent / 'items' / self.files['baseline']
+        packet.write_text('changed', encoding='utf-8')
+        self.assertIn('fingerprint mismatch', self.cli(self.directory).stderr)
+
+    def test_strict_and_exploratory_runs(self):
+        other = copytree(self.directory, self.directory.parent / 'repeat')
+        name = self.files['baseline']
+        report = self.controls[name]
+        report['scores']['I1'] = 5
+        report['total'] -= 5
+        self.save(name, report)
+        result = self.cli(other, self.directory)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['instability'], {name: ['scores.I1']})
+        self.assertEqual(self.cli('--strict', other, self.directory).returncode, 1)
+        report['scores']['G1'] = 0
+        report['total'] -= 15
+        self.save(name, report)
+        self.assertEqual(self.cli('--strict', self.directory).returncode, 1)
+        self.assertIn(name, json.loads(self.cli(self.directory).stdout)['runs'][0]['warnings'])
 
     def test_mismatches_are_not_silently_repaired(self):
         altered = deepcopy(self.controls)
@@ -67,14 +101,14 @@ class EvaluationTests(unittest.TestCase):
         comparison = compare(self.key, altered)
         self.assertEqual(comparison['differences'][name], ['missed:invalid_reference', 'false:other'])
         metrics = comparison['metrics']
-        self.assertEqual(metrics['status'], [29, 30])
-        self.assertEqual(metrics['status_consistency'], [29, 30])
-        self.assertEqual(metrics['arithmetic'], [28, 30])
-        self.assertEqual(metrics['withheld'], [2, 3])
-        self.assertEqual(metrics['probe_pairs'], [3, 4])
+        self.assertEqual(metrics['status'], [39, 40])
+        self.assertEqual(metrics['status_consistency'], [39, 40])
+        self.assertEqual(metrics['arithmetic'], [38, 40])
+        self.assertEqual(metrics['withheld'], [6, 7])
+        self.assertEqual(metrics['probe_pairs'], [7, 8])
         self.assertEqual(metrics['false_deductions'][0], 1)
-        self.assertEqual(metrics['targeted_rows'], [54, 55])
-        self.assertEqual(repeatability([self.controls, altered]), [27, 30])
+        self.assertEqual(metrics['targeted_rows'], [80, 81])
+        self.assertEqual(repeatability([self.controls, altered]), [37, 40])
         self.save(base, altered[base])
         self.assertEqual(self.cli(self.directory).returncode, 1)
 

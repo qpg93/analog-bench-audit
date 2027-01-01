@@ -1,11 +1,14 @@
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from calibration.prepare import cases
-from scripts.validate_report import ANCHORS, FIELDS, read_json, validate
+from calibration.dataset import POLICY
+from scripts.validate_report import ANCHORS, FIELDS, read_json, semantic_warnings, validate
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +21,7 @@ class ReportTests(unittest.TestCase):
         self.report = read_json(EXAMPLES / 'ready/summary.json')
 
     def test_complete_examples(self):
-        packets = {r[0]: r[2] for records in cases().values() for r in records}
+        packets = {r[0].reviewer(): r[2] for records in cases().values() for r in records}
         for folder in ('ready', 'needs-revision', 'incomplete'):
             directory = EXAMPLES / folder
             summary = read_json(directory / 'summary.json')
@@ -40,7 +43,9 @@ class ReportTests(unittest.TestCase):
 
     def test_schema_matches_policy(self):
         policy = (SKILL / 'references/audit-item.md').read_text(encoding='utf-8')
-        self.assertIn(f"Scoring policy (v{FIELDS['policy_version']['enum'][-1]})", policy)
+        self.assertEqual(POLICY, FIELDS['policy_version']['enum'][-1])
+        self.assertIn(f"Scoring policy (v{POLICY})", policy)
+        self.assertIn(f'`policy_version`: `"{POLICY}"`', policy)
         rows = re.findall(r'^\| (\w\d) \| (.*)$', policy, re.M)
         self.assertEqual([key for key, _ in rows], list(ANCHORS))
         for key, row in rows:
@@ -58,6 +63,24 @@ class ReportTests(unittest.TestCase):
         for value in [False, 0.0, 8, '10', None, 'unverified']:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate(dict(self.report, scores=dict(self.report['scores'], Q1=value), total=90))
+
+    def test_semantic_warnings_do_not_change_policy(self):
+        report = self.report
+        report['scores']['G2'] = 0
+        report['total'] = 90
+        self.assertEqual(semantic_warnings(report), [])  # Independently verifiable missing derivation.
+        report['scores']['G1'] = 0
+        report['total'] = 75
+        report['probes']['valid_alternative'] = ['accept', 'reject']
+        self.assertEqual(len(semantic_warnings(report)), 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'summary.json'
+            path.write_text(json.dumps(report), encoding='utf-8')
+            for flags, code in [([], 0), (['--strict'], 1)]:
+                result = subprocess.run([sys.executable, 'scripts/validate_report.py', *flags, str(path)],
+                                        cwd=ROOT, text=True, capture_output=True)
+                self.assertEqual(result.returncode, code)
+                self.assertIn('warning: G1=0', result.stderr)
 
     def test_blocker_takes_priority_but_score_is_withheld(self):
         report = read_json(EXAMPLES / 'incomplete/summary.json')

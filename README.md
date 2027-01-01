@@ -37,10 +37,10 @@ Each report links to its input and JSON summary: [ready current mirror](examples
 The default is a prose report. To check it mechanically, ask “Append the optional JSON summary” and save just the object. From the repository root with Python 3.8+ (using the examples here):
 
 ```sh
-python3 scripts/validate_report.py examples/*/summary.json
+python3 scripts/validate_report.py --strict examples/*/summary.json
 ```
 
-The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency, not the prose or truth of cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 30 synthetic packets and a tool to compare repeated audits. It is not needed to use the Skill.
+The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency. It warns about conflicting reference, probe and blocker judgments; `--strict` fails on those warnings. It cannot verify prose or cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 40 synthetic packets and a tool to compare repeated audits. It is not needed to use the Skill.
 
 ## License
 

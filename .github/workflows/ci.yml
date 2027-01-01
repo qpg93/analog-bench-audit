@@ -17,4 +17,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
       - run: python -O -m unittest calibration.test_prepare.FixturesTest.test_solver_boundary_fails_closed
-      - run: python scripts/validate_report.py examples/*/summary.json
+      - run: python scripts/validate_report.py --strict examples/*/summary.json

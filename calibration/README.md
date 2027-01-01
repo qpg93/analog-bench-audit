@@ -10,14 +10,16 @@ From the repository root, with Python 3.8 or newer:
 python3 calibration/prepare.py runs/calibration-01 --seed 0
 ```
 
-The output directory must be new. `items/` contains 30 self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet, [audit policy](../skills/analog-bench-audit/references/audit-item.md) and [analog checklist](../skills/analog-bench-audit/references/analog-checklist.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
+The output directory must be new. `items/` contains 40 self-contained reviewer packets with neutral names; `solver-only/` contains their solver-facing counterparts. `evaluator-key.json` is for the evaluator only. **Pass only the selected reviewer packet, [audit policy](../skills/analog-bench-audit/references/audit-item.md) and [analog checklist](../skills/analog-bench-audit/references/analog-checklist.md) to the auditor.** Do not give it workspace access, this guide, the generator, another variant, or the key. Pasting a new packet into an existing conversation is not a fresh run.
 
 - **Development:** One OTA stability-selection item, plus four versions with only one substantive change each. The fixture includes a compliant alternative topology and a near miss. One variant withholds the evidence for the golden from the reviewer, not from a solver. All measurements are computed by the synthetic two-pole model in `prepare.py`; none are transistor-level SPICE results.
 - **Transfer:** Two analytic BJT current-mirror items, including a wrong golden answer.
 - **Reserve:** Three loaded-RC items that distinguish a wrong pole from a correct but incomplete reference. Do not use these to tune the rules being tested. These public fixtures are not a researcher-blind holdout; for that, use new items and evaluator labels that prompt authors have not seen.
 - **Analog (v1.7):** 20 additional synthetic cases covering PVT and model access, integrated noise and sampled transients. These include a missing prerequisite plus an unverified result, two independent blockers, and partial-credit boundaries. The CornerLab records are fictional, not measured silicon or simulator output.
 
-The first three splits retain the v1.5 order for a given seed. For all four splits use `blockers` (an array of distinct labels); legacy `blocker` and `criterion` fields are not exhaustive. The targets cover 55 selected rows across all ten criteria, not all 300 possible judgments. The three worked examples expose selected cases: never use those reports as context during calibration.
+- **Boundary (v1.8):** Ten limited defects and review gaps. Bracketed redactions are reviewer placeholders, not representative solver sessions; skip redacted packets in solver trials.
+
+The first three splits retain the v1.5 order for a given seed. For all splits use `blockers` (an array of distinct labels); legacy `blocker` and `criterion` fields are not exhaustive. The targets cover all 40 criterion/outcome combinations at least once but only 81 selected rows of 400 possible judgments and 8 of 80 probe pairs. The three worked examples expose selected cases: never use those reports as context during calibration.
 
 Run `python3 -m unittest discover -v` from the root to check packet generation, isolation, selected mutations, examples and evaluation logic. The evaluator tests use artificial controls derived from the key, **not model predictions**.
 
@@ -31,14 +33,21 @@ To test the isolated solver step, give a separate no-tools session just one `sol
 
 In production, keep private netlists, PDKs, and hidden grading artifacts out of model requests unless the provider is authorized to receive them. These fixtures contain no third-party item materials.
 
-## Comparing JSON summaries (v1.7)
+## Comparing JSON summaries (v1.8)
+
+Before collecting any answers, bind a **new** directory for each independent run. The generated `dataset.json` binds policy version, seed, key and the names and contents of both packet trees; keep the prepared dataset unchanged. Do not pass this metadata to an auditor. A binding catches accidental mix-ups; it does not prove session independence. Pre-v1.8 runs lack this identity: use the matching historical checkout to evaluate them, not a retrofitted identity.
+
+```sh
+python3 -m calibration.dataset runs/calibration-01 runs/model-a-1
+python3 -m calibration.dataset runs/calibration-01 runs/model-a-2
+```
 
 For each packet use the same request, e.g. “Audit exactly this item using the supplied policy and checklist. Return the five sections and append the optional JSON summary.” Save only the JSON object, without fences, under the packet stem, e.g. `runs/model-a-1/analog-01.json` for `analog-01.md`. Keep the prose separately for evidence review. Use one directory per run. Do not edit model mistakes before comparison. From the repository root:
 
 ```sh
 python3 -m calibration.evaluate runs/calibration-01/evaluator-key.json runs/model-a-1
 # For repeated independent sessions with the same model, settings, packets and key:
-python3 -m calibration.evaluate runs/calibration-01/evaluator-key.json runs/model-a-1 runs/model-a-2
+python3 -m calibration.evaluate --strict runs/calibration-01/evaluator-key.json runs/model-a-1 runs/model-a-2
 ```
 
 Use the key from the **same generation** as the packets. Neutral filenames alone do not identify the seed. The evaluator expects one summary per key entry. It reports `[numerator, denominator]` counts (a zero denominator means not applicable):
@@ -46,9 +55,10 @@ Use the key from the **same generation** as the packets. Neutral filenames alone
 - `status`, `targeted_rows`, per-ID matches, `probe_pairs` and correctly `withheld` totals against the key. Blocker precision and recall count distinct labels per packet, including extra labels on otherwise correct reports.
 - `false_deductions`: numeric deductions among numerically scored targeted rows expected to earn full credit. Unverified rows still count as mismatches in row agreement when full credit was expected.
 - `arithmetic` and `status_consistency`: agreement with the report's own rows and labels, separate from accuracy against the key. A mathematically correct sum can still reflect wrong judgments.
+- `probe_pairs_performed`: pairs with neither verdict `not run`, out of **all** possible pairs. This is descriptive, not a requirement to invent probes. `warnings` flags a material G1 error without a blocker or a grading reversal without a blocker or with full R2. Review the underlying evidence and root cause.
 - `repeatability`: packets with identical scores, status, blocker set and probes across all supplied runs. A repeatable mistake is still a mistake. Neither the checker recommendation nor the printed total enters this metric.
 
-Exit 0 means no measured mismatch, 1 means the JSON output lists differences, and 2 means incomplete or malformed input. A successful comparison does not verify citations, free-text reasoning, untested rows or the quality of checker advice. Review those manually. No new cross-model results are claimed for v1.7.
+`instability` lists changed fields per packet across runs. Exit 0 means no target, arithmetic or status-consistency mismatch; 1 means at least one mismatch. In `--strict` mode any instability or semantic warning also returns 1. Exit 2 means bad input, including repeated directory paths, unexpected summaries and dataset mismatches. A successful comparison does not verify citations, free-text reasoning, untested rows or the quality of checker advice. Review those manually. No new cross-model results are claimed for this suite.
 
 ## v1.5 smoke results (historical, original ten packets)
 

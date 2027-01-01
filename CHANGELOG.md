@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8
+
+- Render solver packets from public fields, not reviewer Markdown. Check the OTA threshold on the reported margin.
+- Added ten boundary packets covering the remaining scoring anchors. Bind runs to frozen dataset identities, reject repeated run paths and report unstable fields and probe coverage.
+- Added opt-in strict evaluation and semantic warnings for contradictory audit judgments. No changes to point weights, blocker precedence or the JSON fields. Earlier summaries remain valid; evaluate earlier runs with their matching release.
+
 ## v1.7
 
 - Added a selective [analog checklist](skills/analog-bench-audit/references/analog-checklist.md) for matching circuit claims to operating conditions and evidence. No new criteria or mandatory simulations.

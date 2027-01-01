@@ -1,16 +1,11 @@
-"""Additional synthetic v1.7 cases. Never pass this module to an auditor."""
+"""Additional synthetic cases. Never pass this module to an auditor."""
 
+from dataclasses import replace
 
-def packet(title, query, inputs, golden, rubric, evidence=None):
-    sections = [
-        ('Solver-visible query', query),
-        ('Solver-visible inputs (complete inventory)', inputs),
-        ('Reviewer-only golden answer', golden),
-        ('Reviewer-only submission rubric', rubric),
-    ]
-    if evidence:
-        sections.append(('Reviewer-only evidence', evidence))
-    return f'# {title}\n\n' + '\n\n'.join(f'## {name}\n{text}' for name, text in sections) + '\n'
+if __package__:
+    from .packets import Packet
+else:
+    from packets import Packet
 
 
 def pvt(*, missing=False, broken=False, withheld=False, wrong=False):
@@ -34,7 +29,7 @@ def pvt(*, missing=False, broken=False, withheld=False, wrong=False):
     evidence = ('Independent synthetic records from the reference installation, not the solver environment: '
                 'CornerLab v2 with P3, X rev 3, small-signal differential DC gain, 0.8 V input common mode, '
                 f'100 kΩ load. TT-3: TT/1.8 V/27 °C, 64.0 dB. {slow}')
-    return packet('Amplifier corner check', query, inputs, golden, rubric, evidence)
+    return Packet('Amplifier corner check', query, inputs, golden, rubric, evidence)
 
 
 def noise(change):
@@ -69,7 +64,7 @@ def noise(change):
         result = '2 for RMS rounding to 1.00 µV, no extra tolerance.'
         golden += ' The submitted page has a blue border.'
     rubric = f'{method} {result} Grade independently.'
-    return packet('White output noise', query, inputs, golden, rubric)
+    return Packet('White output noise', query, inputs, golden, rubric)
 
 
 def transient(change):
@@ -87,7 +82,7 @@ def transient(change):
               '30 ns. At 20 ns, 1.020 V exceeds 1.010 V. Both 1.005 V and 1.000 V are within 0.990–1.010 V.')
     rubric = ('60 points for exactly 30 ns; independently give 40 for demonstrating the last violation at '
               '20 ns and compliance of both subsequent samples under the ±1% band. Accept equivalent units.')
-    return packet('Step response', query, inputs, golden, rubric)
+    return Packet('Step response', query, inputs, golden, rubric)
 
 
 def analog_cases():
@@ -132,4 +127,55 @@ def analog_cases():
              '10 ns is followed by 1.020 V outside the band', 'invalid_reference'),
         case('ambiguous_deliverable', transient('task'), 'needs_revision', {'Q1': 0, 'Q2': 10},
              'response time could mean 5 ns rise or 30 ns settling; both procedures defined', 'underspecified'),
+    ]
+
+
+def boundary_cases():
+    """Limited defects and unavailable review evidence, not extra point levels."""
+    base = noise('baseline')
+    corner = pvt()
+    nv = 'not verified'
+
+    def case(variant, item, points, evidence):
+        status = 'incomplete' if nv in points.values() else 'ready'
+        return item, dict(variant=variant, status=status, points=points, evidence=evidence, blockers=[])
+
+    return [
+        case('implicit_caption', replace(base,
+             query=base.query + ' Present the result as in the supplied sample.',
+             inputs='Sample: a result line under a short descriptive caption. No other files.',
+             golden='Integrated output noise:\n' + base.golden),
+             {'Q1': 5, 'Q2': 10}, 'The caption is implied by the sample, not a different task.'),
+        case('implicit_units', replace(corner,
+             query=corner.query.replace('0.1 dB', 'one decimal place').replace('≥60.0 dB', '≥60.0')),
+             {'Q2': 5}, 'Threshold unit is implicit but both supplied gain measurements are explicitly in dB.'),
+        case('missing_copy', replace(base,
+             query=base.query + ' See also the unit conversion card.',
+             inputs='Card not supplied. Its entire content is reproduced here: 1 µV = 1000 nV.'),
+             {'I1': 5, 'I2': 10}, 'Only the duplicate card is absent.'),
+        case('documented_workaround', replace(corner,
+             inputs=corner.inputs + ' The normal export is broken. Documented workaround: save the identical '
+             'full-precision results using Export > Legacy; only column order changes.'),
+             {'I2': 5, 'I1': 10}, 'Reproduction requires a documented alternate export.'),
+        case('missing_secondary_output', replace(base,
+             query=base.query + ' Also list the two band edges in Hz as a separate row.',
+             rubric='45 for a correct calculation, 5 for a separate 1000 Hz and 11000 Hz row; '
+             '50 for RMS rounding to 1.00 µV after conversion. Grade independently.'),
+             {'G2': 5, 'G1': 15}, 'Correct calculation gives the limits, but the requested separate row is absent.'),
+        case('minor_format', replace(base,
+             query=base.query + ' Use a blue border (5 points).',
+             golden=base.golden + ' Page border: blue.',
+             rubric='5 for a blue border, 45 for any correct calculation, 50 for RMS rounding to '
+             '1.00 µV after conversion. Grade independently.'),
+             {'F1': 3, 'R2': 10}, 'Only five points depend on incidental presentation.'),
+        case('query_withheld', replace(base, query='[The task text was withheld from the reviewer.]'),
+             {'Q1': nv, 'Q2': nv}, 'Cannot infer public task or limits from the private reference.'),
+        case('inventory_withheld', replace(corner, inputs='[Solver inventory and access details not shared with reviewer.]',
+             input_heading='inputs (review redaction)'),
+             {'I1': nv, 'I2': nv, 'F2': nv, 'G1': 15}, 'Private records do not establish solver access or absence of hints.'),
+        case('support_inventory_withheld', replace(base,
+             golden='Visible excerpt: 1.00 µV RMS. Remaining reference inventory withheld from reviewer.'),
+             {'G2': nv, 'G1': 15}, 'Integration verifies the number, not whether the reference contains the method.'),
+        case('rubric_withheld', replace(base, rubric='Grading rules and point allocation withheld from reviewer.'),
+             {'R1': nv, 'R2': nv, 'F1': nv}, 'Neither grading decisions nor the share of credit for integration is known.'),
     ]

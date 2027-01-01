@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 
@@ -74,6 +75,20 @@ def expected_status(report):
     return 'incomplete' if expected_total(report['scores']) is None else 'ready'
 
 
+def semantic_warnings(report):
+    """Flag conflicting judgments for human review; never infer a new score or blocker."""
+    warnings = []
+    if report['scores']['G1'] == 0 and not report['blockers']:
+        warnings.append('G1=0: material reference error without a blocker')
+    for name, pair in report['probes'].items():
+        if set(pair) == {'accept', 'reject'}:
+            if not report['blockers']:
+                warnings.append(f'{name}: grading reversal without a blocker')
+            if report['scores']['R2'] == 10:
+                warnings.append(f'{name}: grading reversal with full R2; check root cause')
+    return warnings
+
+
 def validate(report):
     validate_structure(report)
     total = expected_total(report['scores'])
@@ -86,11 +101,18 @@ def validate(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--strict', action='store_true', help='fail on semantic warnings')
     parser.add_argument('reports', type=Path, nargs='+')
     args = parser.parse_args()
     for path in args.reports:
         try:
-            validate(read_json(path))
+            report = read_json(path)
+            validate(report)
+            warnings = semantic_warnings(report)
+            for warning in warnings:
+                print(f'{path}: warning: {warning}', file=sys.stderr)
+            if warnings and args.strict:
+                parser.exit(1)
         except (OSError, ValueError) as error:
             parser.exit(1, f'{path}: {error}\n')
         print(f'{path}: OK')

@@ -5,14 +5,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from calibration.analog import noise, pvt, transient
-from calibration.prepare import TARGETS, current_mirror, loaded_rc, ota, phase_margin, solver_packet, suite
+from calibration.prepare import DESIGNS, TARGETS, cases, current_mirror, loaded_rc, ota, phase_margin, reported_pm, solver_packet, suite
 from scripts.validate_report import ANCHORS, FIELDS
 
 
-def sections(text):
+def sections(item):
+    text = item.reviewer()
     return dict(re.findall(r'^## ([^\n]+)\n(.*?)(?=^## |\Z)', text, re.M | re.S))
 
 
@@ -36,6 +39,13 @@ class FixturesTest(unittest.TestCase):
         self.assertGreaterEqual(phase_margin("OTA-B", 2), 60)
         self.assertLess(phase_margin("OTA-C", 2), 60)
         self.assertGreaterEqual(phase_margin("OTA-C", 1), 60)
+
+    def test_margin_guard_uses_the_reported_value(self):
+        with patch.dict(DESIGNS, {'OTA-C': 149471}):
+            self.assertLess(phase_margin('OTA-C', 2), 60)
+            self.assertEqual(reported_pm('OTA-C', 2), '60.00')
+            with self.assertRaisesRegex(ValueError, 'intended probes'):
+                cases()
 
     def test_transfer_case_changes_only_the_golden(self):
         valid, invalid = sections(current_mirror(False)), sections(current_mirror(True))
@@ -122,8 +132,9 @@ class FixturesTest(unittest.TestCase):
 
     def test_targets_cover_all_rows_and_consistent_status(self):
         targets = [target for group in suite().values() for _, target in group]
-        self.assertEqual(len({t['variant'] for t in targets}), 30)
-        self.assertEqual({k for t in targets for k in t.get('points', {})}, set(ANCHORS))
+        self.assertEqual(len({t['variant'] for t in targets}), len(targets))
+        self.assertEqual({(k, v) for t in targets for k, v in t['points'].items()},
+                         {(k, v) for k, rule in ANCHORS.items() for v in rule['enum']})
         for t in targets:
             with self.subTest(variant=t['variant']):
                 points = t.get('points', {})
@@ -135,11 +146,18 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(t['status'], 'needs_revision' if t['blockers'] else expected)
 
     def test_solver_boundary_fails_closed(self):
-        item = ota("baseline")
-        with self.assertRaises(ValueError):
-            solver_packet(item.replace("## Reviewer-only", "## Confidential"))
-        with self.assertRaises(ValueError):
-            solver_packet(item.replace("## Reviewer-only", "### Reviewer-only", 1))
+        for records in suite().values():
+            for item, target in records:
+                with self.subTest(variant=target['variant']):
+                    public = solver_packet(item)
+                    mutant = replace(item, golden='PRIVATE A', rubric='PRIVATE B', evidence='PRIVATE C')
+                    self.assertEqual(solver_packet(mutant), public)
+                    self.assertNotIn('PRIVATE', public)
+                    malformed = re.sub(r'^## Reviewer-only .*\n', '', item.reviewer(), count=1, flags=re.M)
+                    with self.assertRaises(ValueError):
+                        solver_packet(malformed)
+                    with self.assertRaises(ValueError):
+                        solver_packet(replace(item, query=''))
 
     def test_prepare_writes_a_reproducible_separate_key(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,7 +168,8 @@ class FixturesTest(unittest.TestCase):
             key_text = (first / "evaluator-key.json").read_text(encoding="utf-8")
             self.assertEqual(key_text, (second / "evaluator-key.json").read_text(encoding="utf-8"))
             key = json.loads(key_text)
-            self.assertEqual(len(key), 30)
+            self.assertEqual(len(key), 40)
+            expected = {target['variant']: item for records in suite().values() for item, target in records}
             self.assertEqual(sum(filename.startswith('analog-') for filename in key), 20)
             self.assertEqual(sum(filename.startswith("reserve-") for filename in key), 3)
             self.assertEqual(set(key), {p.name for p in (first / "items").iterdir()})
@@ -160,7 +179,7 @@ class FixturesTest(unittest.TestCase):
                 self.assertNotIn("evaluator-key", packet)
                 self.assertNotIn("no_secondary_deduction", packet)
                 solver_text = (first / "solver-only" / filename).read_text(encoding="utf-8")
-                self.assertEqual(solver_text, packet.partition("\n## Reviewer-only ")[0].rstrip() + "\n")
+                self.assertEqual(solver_text, expected[key[filename]['variant']].solver())
                 self.assertNotIn("Reviewer-only", solver_text)
                 self.assertNotIn("A-01", solver_text)
 
