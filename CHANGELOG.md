@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — v2.0 study preparation
+
+- Added a local [independent study workflow](calibration/study.md) to freeze inputs, collect two engineering labels, resolve disagreements, check repeated model sessions and aggregate human evidence reviews.
+- The scoring policy remains v1.9. Independent holdout data, human adjudication, actual multi-model results and the release decision are pending. No weight changes or accuracy claims.
+
 ## v1.9
 
 - Added a per-condition evidence trace and an [all-corners worked example](examples/engineering/audit-report.md). Explain the first repair and the remaining independent defect before deducting twice.

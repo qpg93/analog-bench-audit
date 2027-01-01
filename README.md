@@ -42,6 +42,8 @@ python3 scripts/validate_report.py --strict examples/*/summary.json
 
 The validator checks [summary structure](schemas/audit-report.schema.json), point values, arithmetic and status consistency. It warns about conflicting reference, probe and blocker judgments; `--strict` fails on those warnings. It cannot verify prose or cited evidence. The score is a review aid, not a validated measurement. The optional [calibration suite](calibration/README.md) provides 60 synthetic packets (20 also available as multi-file items) and a tool to compare repeated audits. It is not needed to use the Skill.
 
+The [independent study protocol](calibration/study.md) is for release validation with unseen items, two engineers, adjudication and repeated multi-model audits. It is a collection and reporting tool, not a claim of measured accuracy. Independent results are pending.
+
 ## License
 
 [MIT](LICENSE). If you redistribute the Skill by itself, include the copyright and license notice.

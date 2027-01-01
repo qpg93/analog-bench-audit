@@ -2,6 +2,8 @@
 
 This developer-only directory tests the auditor, not benchmark submissions. It is not needed to install or use the Skill. These synthetic fixtures check whether the auditor finds a specific defect, cites evidence, and avoids double-counting. They do not validate the 100-point scale or measure performance on a real benchmark.
 
+For independent human labels, adjudication, multiple models, evidence checks and duplicate-deduction rates, follow the separate [holdout study procedure](study.md). Do not reuse these public fixtures as holdout items.
+
 ## Prepare blinded packets
 
 From the repository root, with Python 3.8 or newer:
